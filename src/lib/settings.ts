@@ -92,7 +92,7 @@ export async function updateDialingSettings(
 ) {
   const { error } = await supabase
     .from("accounts")
-    .update({ dialing_settings: next as unknown as Json })
+    .update({ dialing_settings: next as unknown as NonNullable<Json> })
     .eq("id", accountId);
   if (error) throw error;
 }
@@ -112,7 +112,7 @@ export async function ensureWebhookSecret(accountId: string): Promise<string> {
   const next = { ...attrs, webhookSecret: secret };
   const { error } = await supabase
     .from("accounts")
-    .update({ internal_attributes: next as unknown as Json })
+    .update({ internal_attributes: next as unknown as NonNullable<Json> })
     .eq("id", accountId);
   if (error) throw error;
   return secret;
@@ -173,7 +173,7 @@ export async function reactToMessage(messageId: string, userId: string, reaction
   const next = { ...attrs, reactions: filtered };
   const { error } = await supabase
     .from("messages")
-    .update({ additional_attributes: next as unknown as Json })
+    .update({ additional_attributes: next as unknown as NonNullable<Json> })
     .eq("id", messageId);
   if (error) throw error;
 }
@@ -193,7 +193,7 @@ export async function removeReaction(messageId: string, userId: string) {
   const next = { ...attrs, reactions: filtered };
   const { error } = await supabase
     .from("messages")
-    .update({ additional_attributes: next as unknown as Json })
+    .update({ additional_attributes: next as unknown as NonNullable<Json> })
     .eq("id", messageId);
   if (error) throw error;
 }

@@ -83,7 +83,7 @@ export async function createCampaign(admin: AdminClient, userId: string, input: 
       nearest_due_date: contactDebts.map((debt) => debt.vencimento).sort()[0] ?? null,
       descriptions: contactDebts.map((debt) => debt.descricao || debt.origem).filter(Boolean).slice(0, 5),
       debt_count: contactDebts.length,
-    } as Json,
+    } as NonNullable<Json>,
     dispatch_after: startsAt.toISOString(),
   }));
   const { error: recipientsError } = await admin.from("whatsapp_campaign_recipients").insert(recipients);
@@ -325,7 +325,7 @@ async function markWhatsAppSendFailure(admin: AdminClient, channelId: string, ac
     const now = new Date();
     const alert = now.getTime() - lastAlert > 6 * 3600 * 1000;
     const sendError = { at: now.toISOString(), message: message.slice(0, 300), alerted_at: alert ? now.toISOString() : previous.alerted_at ?? null };
-    await admin.from("channels").update({ config: { ...config, evolution_send_error: sendError } as Json }).eq("id", channelId);
+    await admin.from("channels").update({ config: { ...config, evolution_send_error: sendError } as NonNullable<Json> }).eq("id", channelId);
     if (!alert) return;
     const { data: admins } = await admin.from("user_roles").select("user_id").eq("account_id", accountId).eq("role", "admin");
     if (!admins?.length) return;

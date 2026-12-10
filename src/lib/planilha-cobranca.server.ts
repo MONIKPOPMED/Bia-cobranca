@@ -168,7 +168,7 @@ export async function sincronizarPlanilha(admin: AdminClient, agora = new Date()
     const { data: achados } = await admin.from("contacts").select("id, name, phone_number, blocked").eq("account_id", accountId).in("phone_number", phoneLookupVariants(fone)).limit(1);
     let contato = achados?.[0];
     if (!contato) {
-      const { data: criado, error } = await admin.from("contacts").insert({ account_id: accountId, name: c.nome, phone_number: fone, custom_attributes: { external_ref: c.cd } as Json }).select("id, name, phone_number, blocked").single();
+      const { data: criado, error } = await admin.from("contacts").insert({ account_id: accountId, name: c.nome, phone_number: fone, custom_attributes: { external_ref: c.cd } as NonNullable<Json> }).select("id, name, phone_number, blocked").single();
       if (error || !criado) { problemas.push(`${c.nome}: ${error?.message ?? "falha ao criar contato"}`); continue; }
       contato = criado;
     }
@@ -195,7 +195,7 @@ export async function sincronizarPlanilha(admin: AdminClient, agora = new Date()
         campaign_id: campanhaId, account_id: accountId, contact_id: contato.id,
         phone_number: String(contato.phone_number ?? fone).replace(/\D/g, ""),
         debt_ids: dividaId ? [dividaId] : [],
-        debt_data: { debtor_name: contato.name || c.nome, total_open: c.valor, nearest_due_date: c.cancelamento, descriptions: [c.situacao], debt_count: 1, planilha: { aba, cd: c.cd, cpf: c.cpf } } as Json,
+        debt_data: { debtor_name: contato.name || c.nome, total_open: c.valor, nearest_due_date: c.cancelamento, descriptions: [c.situacao], debt_count: 1, planilha: { aba, cd: c.cd, cpf: c.cpf } } as NonNullable<Json>,
         dispatch_after: agora.toISOString(),
       });
       if (error) problemas.push(`${c.nome}: ${error.message}`); else novos++;
@@ -336,7 +336,7 @@ export async function atualizarPlanilha(admin: AdminClient, agora = new Date()) 
         est.cpf = p?.doc_number ?? undefined;
       }
       const salvar = async () => {
-        await admin.from("whatsapp_campaign_recipients").update({ debt_data: { ...dd, planilha: est } as Json }).eq("id", r.id);
+        await admin.from("whatsapp_campaign_recipients").update({ debt_data: { ...dd, planilha: est } as NonNullable<Json> }).eq("id", r.id);
       };
       const alvo = { aba: est.aba, cd: est.cd ?? "", cpf: est.cpf ?? "" };
 
@@ -393,7 +393,7 @@ export async function atualizarPlanilha(admin: AdminClient, agora = new Date()) 
           campaign_id: callCamp, account_id: camp.account_id, contact_id: r.contact_id,
           phone_number: r.phone_number.startsWith("+") ? r.phone_number : `+${r.phone_number}`,
           to_number: r.phone_number.startsWith("+") ? r.phone_number : `+${r.phone_number}`,
-          variables: {} as Json, status: "queued", dispatch_after: agora.toISOString(),
+          variables: {} as NonNullable<Json>, status: "queued", dispatch_after: agora.toISOString(),
         }, { onConflict: "campaign_id,contact_id", ignoreDuplicates: true });
         if (!error) {
           ligacoesAgendadas++;
