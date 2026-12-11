@@ -87,7 +87,7 @@ export async function notifyTeam(
   ];
   if (opts.reason) lines.push(`Motivo: ${opts.reason.trim().slice(0, 300)}`);
   if (opts.lastMessages?.length) lines.push("", "Últimas mensagens:", ...opts.lastMessages);
-  lines.push("", "Por favor, chame o cliente para dar continuidade.");
+  lines.push("", "O cliente recebeu o seu WhatsApp e foi orientado a te chamar. Se ele não chamar, chame você pelo link acima.");
 
   await sendText({ ...sender, number: team, text: lines.join("\n") });
   return true;

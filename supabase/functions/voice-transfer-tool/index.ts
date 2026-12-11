@@ -11,14 +11,18 @@
 // Auth: x-el-webhook-secret. Deploy with verify_jwt = false (EL sends no JWT).
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.74.0";
-import { spokenAreaAndEnding, SUPPORT_HOURS_TEXT } from "../_shared/handoff.ts";
-import { loadTeamWhatsApp, notifyTeam } from "../_shared/team-handoff.ts";
+import { SUPPORT_HOURS_TEXT, TEAM_CONTACT_NAME, teamContactMessage } from "../_shared/handoff.ts";
+import { sendText } from "../_shared/evolution/index.ts";
+import { loadTeamWhatsApp, loadWhatsAppSender, notifyTeam } from "../_shared/team-handoff.ts";
 import { findToolCall } from "../_shared/voice/tool-call.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "*, x-el-webhook-secret, x-conversation-id",
 };
+
+const SAY_GOODBYE_CONTATO =
+  `Diga que acabou de mandar no WhatsApp do cliente o contato da ${TEAM_CONTACT_NAME}, da nossa equipe, e que ele deve chamar ela por lá, no horário de atendimento (${SUPPORT_HOURS_TEXT}). Não diga que a equipe vai chamar. Despeça-se e chame end_call.`;
 
 const SAY_GOODBYE =
   `Diga que alguém da nossa equipe vai continuar o atendimento pelo WhatsApp, no horário de atendimento (${SUPPORT_HOURS_TEXT}), despeça-se e chame end_call.`;
@@ -63,9 +67,20 @@ Deno.serve(async (req) => {
     .eq("id", call.id);
 
   console.log(`[voice-transfer-tool] call=${call.id} team_notified=${notified}`);
-  const team = await loadTeamWhatsApp(admin, call.account_id);
-  const fromWhere = team ? ` Avise que a mensagem vai chegar de um número com ${spokenAreaAndEnding(team)}.` : "";
-  return j({ ok: notified, message: SAY_GOODBYE + fromWhere });
+  // O cliente recebe no WhatsApp o contato da equipe e é ele quem chama (POPMED, 11/12/2026).
+  let contatoEnviado = false;
+  try {
+    const [team, sender] = await Promise.all([loadTeamWhatsApp(admin, call.account_id), loadWhatsAppSender(admin, call.account_id)]);
+    const cliente = String(customerPhone ?? "").replace(/\D/g, "");
+    if (team && sender && cliente.length >= 10) {
+      await sendText({ ...sender, number: cliente, text: teamContactMessage(team) });
+      contatoEnviado = true;
+    }
+  } catch (err) {
+    console.error("[voice-transfer-tool] envio do contato da equipe falhou", err);
+  }
+  console.log(`[voice-transfer-tool] call=${call.id} contato_enviado=${contatoEnviado}`);
+  return j({ ok: notified, message: contatoEnviado ? SAY_GOODBYE_CONTATO : SAY_GOODBYE });
 });
 
 function timingSafeEqual(a: string, b: string): boolean {

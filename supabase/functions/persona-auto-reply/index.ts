@@ -7,7 +7,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.74.0";
 import { sendText } from "../_shared/evolution/index.ts";
-import { formatBrPhone, HANDOFF_MARKER, HANDOFF_RULE_WHATSAPP } from "../_shared/handoff.ts";
+import { HANDOFF_MARKER, HANDOFF_RULE_WHATSAPP, teamContactMessage } from "../_shared/handoff.ts";
 import { consultarCliente, contextoDaConsulta, cpfDoContato, type Forma, linkDeCobranca, lojaAtiva, partesDoLinkWhatsApp } from "../_shared/loja-popmed.ts";
 import { type EvolutionSender, loadTeamWhatsApp, notifyTeam } from "../_shared/team-handoff.ts";
 
@@ -261,12 +261,13 @@ Deno.serve(async (req) => {
     partes = r.partes ?? [];
     handoff = handoff || r.handoff;
   }
-  if (!reply) return j({ skipped: "empty_reply" });
   if (handoff) {
-    // Tell the customer which number the team will write from.
+    // The customer gets the team's WhatsApp and calls them (POPMED, 11/12/2026).
     const team = await loadTeamWhatsApp(admin, accountId);
-    if (team) reply = `${reply}\nA mensagem da nossa equipe vai chegar do WhatsApp ${formatBrPhone(team)}.`;
+    const contato = team ? teamContactMessage(team) : "Vou passar seu atendimento para alguém da nossa equipe.";
+    reply = reply ? `${reply}\n\n${contato}` : contato;
   }
+  if (!reply) return j({ skipped: "empty_reply" });
   if (partes.length > 1) reply = partes[0];
   const extras = partes.slice(1);
 
@@ -477,7 +478,7 @@ async function applyPaymentLink(
   if (r.motivo === "nao_inadimplente") {
     return { reply: "Verifiquei aqui e não encontrei mensalidade em aberto no seu cadastro. Posso te ajudar em mais alguma coisa?", handoff: false };
   }
-  return { reply: "Vou passar para alguém da nossa equipe te enviar o link de pagamento e continuar com você pelo WhatsApp.", handoff: true };
+  return { reply: "Não consegui gerar o seu link de pagamento agora.", handoff: true };
 }
 
 /** Prompt block from the CPF lookup (guide 4.2); replaces the Carteira block. */
