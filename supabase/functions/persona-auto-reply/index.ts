@@ -7,7 +7,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.74.0";
 import { sendText } from "../_shared/evolution/index.ts";
-import { HANDOFF_MARKER, HANDOFF_RULE_WHATSAPP, teamContactMessage } from "../_shared/handoff.ts";
+import { emergencySupportNote, HANDOFF_MARKER, HANDOFF_MARKER_PLATFORM, HANDOFF_RULE_WHATSAPP, teamContactMessage } from "../_shared/handoff.ts";
 import { consultarCliente, contextoDaConsulta, cpfDoContato, type Forma, linkDeCobranca, lojaAtiva, partesDoLinkWhatsApp } from "../_shared/loja-popmed.ts";
 import { type EvolutionSender, loadTeamWhatsApp, notifyTeam } from "../_shared/team-handoff.ts";
 
@@ -251,8 +251,9 @@ Deno.serve(async (req) => {
   reply = reply.replace(/\[(?:Nome do Cliente|Seu Nome|Nome da Empresa|valor|data|valor da dívida|data do vencimento|Valor do Débito)\]/gi, "").trim();
   // The agent marks a handoff to the team (HANDOFF_RULE_WHATSAPP); the marker
   // never reaches the customer.
-  let handoff = reply.includes(HANDOFF_MARKER);
-  reply = reply.split(HANDOFF_MARKER).join("").trim();
+  const platformHandoff = reply.includes(HANDOFF_MARKER_PLATFORM);
+  let handoff = platformHandoff || reply.includes(HANDOFF_MARKER);
+  reply = reply.split(HANDOFF_MARKER_PLATFORM).join("").split(HANDOFF_MARKER).join("").trim();
   // Payment link: sent as separate WhatsApp messages (POPMED, 09/11).
   let partes: string[] = [];
   if (lojaAtiva()) {
@@ -266,6 +267,9 @@ Deno.serve(async (req) => {
     const team = await loadTeamWhatsApp(admin, accountId);
     const contato = team ? teamContactMessage(team) : "Vou passar seu atendimento para alguém da nossa equipe.";
     reply = reply ? `${reply}\n\n${contato}` : contato;
+    // Acesso ou uso da plataforma fora do horário da equipe: suporte emergencial.
+    const emergency = platformHandoff ? emergencySupportNote() : null;
+    if (emergency) reply = `${reply}\n\n${emergency}`;
   }
   if (!reply) return j({ skipped: "empty_reply" });
   if (partes.length > 1) reply = partes[0];
