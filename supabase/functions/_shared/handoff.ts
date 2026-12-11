@@ -12,6 +12,18 @@
 export const SUPPORT_HOURS_TEXT =
   "de segunda a sexta-feira, exceto feriados, das 9h às 12h30 e das 13h30 às 17h";
 
+/** Quem da equipe atende os clientes que a Bia não resolve (POPMED, 11/12/2026). */
+export const TEAM_CONTACT_NAME = "Carine";
+
+/**
+ * Mensagem ao cliente quando a Bia não resolve: é o cliente quem chama a equipe pelo
+ * WhatsApp (pedido da Monik, 11/12/2026 — a equipe não "vai chamar").
+ */
+export function teamContactMessage(teamDigits: string): string {
+  return `Com isso eu não consigo te ajudar por aqui, mas a ${TEAM_CONTACT_NAME}, da nossa equipe, pode te orientar. ` +
+    `Você pode falar com ela pelo WhatsApp: https://wa.me/${teamDigits}. O atendimento é ${SUPPORT_HOURS_TEXT}. 😊`;
+}
+
 /**
  * Whether the team is answering now (SUPPORT_HOURS_TEXT, São Paulo time).
  * Holidays are not known here — a transfer on a holiday may go unanswered.
@@ -44,7 +56,7 @@ ${NEVER_HUMAN}
 - Não transfira a ligação e não peça para anotar número.
 - Siga esta ordem:
   1. Chame a ferramenta \`passar_para_equipe\` com um resumo curto do que o cliente precisa — ANTES de se despedir.
-  2. Na mesma fala, diga: "Vou passar seu caso para alguém da nossa equipe, que vai continuar o atendimento com você pelo WhatsApp. A mensagem vai chegar de um número com {{whatsapp_equipe_aviso}}." É obrigatório dizer o DDD e o final do número.
+  2. Na mesma fala, diga: "Com isso eu não consigo te ajudar por aqui, mas a ${TEAM_CONTACT_NAME}, da nossa equipe, pode te orientar. Vou te mandar agora uma mensagem no WhatsApp com o contato dela: por gentileza, chame ela por lá." Não diga que a equipe vai te chamar: é o cliente quem chama.
   3. Informe o horário de atendimento (${SUPPORT_HOURS_TEXT}) e pergunte se pode ajudar em mais alguma coisa.
   4. Depois da despedida, chame \`end_call\`.`;
 
@@ -55,8 +67,7 @@ export const HANDOFF_MARKER = "[[EQUIPE]]";
 export const HANDOFF_RULE_WHATSAPP = `# QUANDO PASSAR O ATENDIMENTO PARA A EQUIPE (WHATSAPP)
 ${WHEN}
 ${NEVER_HUMAN}
-- Diga que vai passar o atendimento para alguém da nossa equipe, que vai continuar com o cliente pelo WhatsApp, e informe o horário de atendimento: ${SUPPORT_HOURS_TEXT}.
-- NÃO escreva o número da equipe. Termine essa mensagem com o marcador ${HANDOFF_MARKER} — o sistema avisa a equipe, que chama o cliente, e você para de responder nesta conversa.`;
+- NÃO escreva nada sobre a equipe, número, link ou horário, e não diga que alguém vai chamar o cliente: escreva só o marcador ${HANDOFF_MARKER}. O sistema manda ao cliente o WhatsApp da ${TEAM_CONTACT_NAME}, da nossa equipe, para ele chamar, avisa a equipe e você para de responder nesta conversa.`;
 
 /** "+5548996975445" → "5548996975445" (null if not a plausible E.164). */
 export function supportDigits(phone: string | null | undefined): string | null {
