@@ -59,6 +59,7 @@ export function isWithinSupportHours(now = new Date()): boolean {
 
 /** Suporte emergencial da plataforma, fora do horário da equipe (Monik, 11/12/2026). */
 export const EMERGENCY_SUPPORT_PHONE = "(16) 99786-9851";
+export const EMERGENCY_SUPPORT_LINK = "https://wa.me/5516997869851";
 
 /** O assunto é acesso ou uso da plataforma de consultas (login, senha, app, link)? */
 export function isPlatformSupport(text: string | null | undefined): boolean {
@@ -71,7 +72,7 @@ export function isPlatformSupport(text: string | null | undefined): boolean {
  */
 export function emergencySupportNote(now = new Date()): string | null {
   if (isWithinSupportHours(now)) return null;
-  return `Como agora estamos fora do horário de atendimento da ${TEAM_CONTACT_NAME}, se precisar de ajuda urgente para acessar ou usar a plataforma, fale com o nosso suporte emergencial: ${EMERGENCY_SUPPORT_PHONE}.`;
+  return `Como agora estamos fora do horário de atendimento da ${TEAM_CONTACT_NAME}, se precisar de ajuda urgente para acessar ou usar a plataforma, fale com o nosso suporte emergencial pelo WhatsApp: ${EMERGENCY_SUPPORT_LINK}`;
 }
 
 const NEVER_HUMAN =
