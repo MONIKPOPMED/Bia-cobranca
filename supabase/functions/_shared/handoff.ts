@@ -24,9 +24,21 @@ export function teamContactMessage(teamDigits: string): string {
     `Você pode falar com ela pelo WhatsApp: https://wa.me/${teamDigits}. O atendimento é ${SUPPORT_HOURS_TEXT}. 😊`;
 }
 
+/** Feriados nacionais (AAAA-MM-DD): os de data fixa e a Sexta-feira Santa. Carnaval é dia útil. */
+export function nationalHolidays(year: number): string[] {
+  const a = year % 19, b = Math.floor(year / 100), c = year % 100;
+  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+  const goodFriday = new Date(Date.UTC(year, month - 1, day - 2)).toISOString().slice(0, 10);
+  const fixed = ["01-01", "04-21", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25"];
+  return [...fixed.map((md) => `${year}-${md}`), goodFriday];
+}
+
 /**
- * Whether the team is answering now (SUPPORT_HOURS_TEXT, São Paulo time).
- * Holidays are not known here — a transfer on a holiday may go unanswered.
+ * Whether the team is answering now (SUPPORT_HOURS_TEXT, São Paulo time),
+ * national holidays included.
  */
 export function isWithinSupportHours(now = new Date()): boolean {
   const parts = Object.fromEntries(
@@ -39,8 +51,27 @@ export function isWithinSupportHours(now = new Date()): boolean {
     }).formatToParts(now).map((p) => [p.type, p.value]),
   );
   if (parts.weekday === "Sat" || parts.weekday === "Sun") return false;
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(now);
+  if (nationalHolidays(Number(today.slice(0, 4))).includes(today)) return false;
   const minutes = Number(parts.hour) * 60 + Number(parts.minute);
   return (minutes >= 9 * 60 && minutes < 12 * 60 + 30) || (minutes >= 13 * 60 + 30 && minutes < 17 * 60);
+}
+
+/** Suporte emergencial da plataforma, fora do horário da equipe (Monik, 11/12/2026). */
+export const EMERGENCY_SUPPORT_PHONE = "(16) 99786-9851";
+
+/** O assunto é acesso ou uso da plataforma de consultas (login, senha, app, link)? */
+export function isPlatformSupport(text: string | null | undefined): boolean {
+  return /acess|plataforma|login|logar|senha|aplicativo|\bapp\b|\bsite\b|n[aã]o (consigo|consegue) entrar/i.test(String(text ?? ""));
+}
+
+/**
+ * Acesso ou uso da plataforma fora do horário da equipe: o cliente recebe também o
+ * suporte emergencial. Dentro do horário, só o contato da equipe (null).
+ */
+export function emergencySupportNote(now = new Date()): string | null {
+  if (isWithinSupportHours(now)) return null;
+  return `Como agora estamos fora do horário de atendimento da ${TEAM_CONTACT_NAME}, se precisar de ajuda urgente para acessar ou usar a plataforma, fale com o nosso suporte emergencial: ${EMERGENCY_SUPPORT_PHONE}.`;
 }
 
 const NEVER_HUMAN =
@@ -62,12 +93,14 @@ ${NEVER_HUMAN}
 
 /** Marca que o persona-auto-reply procura na resposta do WhatsApp. */
 export const HANDOFF_MARKER = "[[EQUIPE]]";
+/** Mesma passagem, quando o problema é acesso ou uso da plataforma de consultas. */
+export const HANDOFF_MARKER_PLATFORM = "[[EQUIPE_PLATAFORMA]]";
 
 /** WhatsApp (persona-auto-reply). */
 export const HANDOFF_RULE_WHATSAPP = `# QUANDO PASSAR O ATENDIMENTO PARA A EQUIPE (WHATSAPP)
 ${WHEN}
 ${NEVER_HUMAN}
-- NÃO escreva nada sobre a equipe, número, link ou horário, e não diga que alguém vai chamar o cliente: escreva só o marcador ${HANDOFF_MARKER}. O sistema manda ao cliente o WhatsApp da ${TEAM_CONTACT_NAME}, da nossa equipe, para ele chamar, avisa a equipe e você para de responder nesta conversa.`;
+- NÃO escreva nada sobre a equipe, número, link ou horário, e não diga que alguém vai chamar o cliente: escreva só o marcador ${HANDOFF_MARKER}. Se o problema for de acesso ou uso da plataforma de consultas (login, senha, aplicativo, link que não abre) e você não conseguir resolver, use o marcador ${HANDOFF_MARKER_PLATFORM} no lugar. O sistema manda ao cliente o WhatsApp da ${TEAM_CONTACT_NAME}, da nossa equipe, para ele chamar, avisa a equipe e você para de responder nesta conversa.`;
 
 /** "+5548996975445" → "5548996975445" (null if not a plausible E.164). */
 export function supportDigits(phone: string | null | undefined): string | null {
