@@ -72,11 +72,42 @@ export function isPlatformSupport(text: string | null | undefined): boolean {
  */
 export function emergencySupportNote(now = new Date()): string | null {
   if (isWithinSupportHours(now)) return null;
-  // O suporte também só atende de segunda a sexta (Monik, 14/12/2026): fim de semana e feriado, só a equipe.
+  // O suporte atende de segunda a sexta, das 8h às 18h (Monik, 14/12/2026): fora disso, só a equipe.
   const weekday = new Intl.DateTimeFormat("en-US", { timeZone: "America/Sao_Paulo", weekday: "short" }).format(now);
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(now);
   if (weekday === "Sat" || weekday === "Sun" || nationalHolidays(Number(today.slice(0, 4))).includes(today)) return null;
+  const hm = new Intl.DateTimeFormat("en-US", { timeZone: "America/Sao_Paulo", hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(now);
+  const minutes = Number(hm.find((p) => p.type === "hour")?.value) * 60 + Number(hm.find((p) => p.type === "minute")?.value);
+  if (minutes < 8 * 60 || minutes >= 18 * 60) return null;
   return `Como agora estamos fora do horário de atendimento da ${TEAM_CONTACT_NAME}, se precisar de ajuda urgente para acessar ou usar a plataforma, fale com o nosso suporte emergencial pelo WhatsApp: ${EMERGENCY_SUPPORT_LINK}`;
+}
+
+/** Suporte aberto agora? Segunda a sexta, exceto feriados, das 8h às 18h. */
+export function isWithinEmergencySupportHours(now = new Date()): boolean {
+  const weekday = new Intl.DateTimeFormat("en-US", { timeZone: "America/Sao_Paulo", weekday: "short" }).format(now);
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(now);
+  if (weekday === "Sat" || weekday === "Sun" || nationalHolidays(Number(today.slice(0, 4))).includes(today)) return false;
+  const hm = new Intl.DateTimeFormat("en-US", { timeZone: "America/Sao_Paulo", hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(now);
+  const minutes = Number(hm.find((p) => p.type === "hour")?.value) * 60 + Number(hm.find((p) => p.type === "minute")?.value);
+  return minutes >= 8 * 60 && minutes < 18 * 60;
+}
+
+/** Equipe e suporte fechados: só o contato do suporte, com o horário dele (Monik, 14/12/2026). */
+export const SUPPORT_ONLY_MESSAGE =
+  `Com isso eu não consigo te ajudar por aqui, mas o nosso suporte pode te orientar. Você pode falar com eles pelo WhatsApp: ${EMERGENCY_SUPPORT_LINK}. ` +
+  "O suporte atende de segunda a sexta-feira (exceto feriados), das 8h às 18h. 😊";
+
+/**
+ * Contato para acesso ou uso da plataforma:
+ * - no horário da Carine (9h–12h30, 13h30–17h): só a Carine;
+ * - Carine fechada e suporte aberto (8h–9h, 12h30–13h30, 17h–18h): a Carine e o suporte;
+ * - os dois fechados (antes das 8h, depois das 18h, fim de semana, feriado): só o suporte.
+ */
+export function platformContactMessage(teamDigits: string, now = new Date()): string {
+  if (isWithinSupportHours(now)) return teamContactMessage(teamDigits);
+  if (!isWithinEmergencySupportHours(now)) return SUPPORT_ONLY_MESSAGE;
+  const note = emergencySupportNote(now);
+  return note ? `${teamContactMessage(teamDigits)}\n\n${note}` : teamContactMessage(teamDigits);
 }
 
 const NEVER_HUMAN =
