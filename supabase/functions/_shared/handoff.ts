@@ -72,6 +72,10 @@ export function isPlatformSupport(text: string | null | undefined): boolean {
  */
 export function emergencySupportNote(now = new Date()): string | null {
   if (isWithinSupportHours(now)) return null;
+  // O suporte também só atende de segunda a sexta (Monik, 14/12/2026): fim de semana e feriado, só a equipe.
+  const weekday = new Intl.DateTimeFormat("en-US", { timeZone: "America/Sao_Paulo", weekday: "short" }).format(now);
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(now);
+  if (weekday === "Sat" || weekday === "Sun" || nationalHolidays(Number(today.slice(0, 4))).includes(today)) return null;
   return `Como agora estamos fora do horário de atendimento da ${TEAM_CONTACT_NAME}, se precisar de ajuda urgente para acessar ou usar a plataforma, fale com o nosso suporte emergencial pelo WhatsApp: ${EMERGENCY_SUPPORT_LINK}`;
 }
 
