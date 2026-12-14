@@ -11,7 +11,7 @@
 // Auth: x-el-webhook-secret. Deploy with verify_jwt = false (EL sends no JWT).
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.74.0";
-import { emergencySupportNote, isPlatformSupport, SUPPORT_HOURS_TEXT, TEAM_CONTACT_NAME, teamContactMessage } from "../_shared/handoff.ts";
+import { isPlatformSupport, platformContactMessage, SUPPORT_HOURS_TEXT, TEAM_CONTACT_NAME, teamContactMessage } from "../_shared/handoff.ts";
 import { sendText } from "../_shared/evolution/index.ts";
 import { loadTeamWhatsApp, loadWhatsAppSender, notifyTeam } from "../_shared/team-handoff.ts";
 import { findToolCall } from "../_shared/voice/tool-call.ts";
@@ -73,9 +73,8 @@ Deno.serve(async (req) => {
     const [team, sender] = await Promise.all([loadTeamWhatsApp(admin, call.account_id), loadWhatsAppSender(admin, call.account_id)]);
     const cliente = String(customerPhone ?? "").replace(/\D/g, "");
     if (team && sender && cliente.length >= 10) {
-      // Acesso ou uso da plataforma fora do horário da equipe: suporte emergencial.
-      const emergency = isPlatformSupport(body.motivo) ? emergencySupportNote() : null;
-      const text = emergency ? `${teamContactMessage(team)}\n\n${emergency}` : teamContactMessage(team);
+      // Acesso ou uso da plataforma: Carine e/ou suporte, conforme o horário.
+      const text = isPlatformSupport(body.motivo) ? platformContactMessage(team) : teamContactMessage(team);
       await sendText({ ...sender, number: cliente, text });
       contatoEnviado = true;
     }

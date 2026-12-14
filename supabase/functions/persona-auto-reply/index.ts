@@ -7,7 +7,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.74.0";
 import { sendText } from "../_shared/evolution/index.ts";
-import { emergencySupportNote, HANDOFF_MARKER, HANDOFF_MARKER_PLATFORM, HANDOFF_RULE_WHATSAPP, teamContactMessage } from "../_shared/handoff.ts";
+import { HANDOFF_MARKER, HANDOFF_MARKER_PLATFORM, HANDOFF_RULE_WHATSAPP, platformContactMessage, teamContactMessage } from "../_shared/handoff.ts";
 import { consultarCliente, contextoDaConsulta, cpfDoContato, type Forma, linkDeCobranca, lojaAtiva, partesDoLinkWhatsApp } from "../_shared/loja-popmed.ts";
 import { type EvolutionSender, loadTeamWhatsApp, notifyTeam } from "../_shared/team-handoff.ts";
 
@@ -265,11 +265,11 @@ Deno.serve(async (req) => {
   if (handoff) {
     // The customer gets the team's WhatsApp and calls them (POPMED, 11/12/2026).
     const team = await loadTeamWhatsApp(admin, accountId);
-    const contato = team ? teamContactMessage(team) : "Vou passar seu atendimento para alguém da nossa equipe.";
+    // Acesso ou uso da plataforma: Carine e/ou suporte, conforme o horário (platformContactMessage).
+    const contato = team
+      ? (platformHandoff ? platformContactMessage(team) : teamContactMessage(team))
+      : "Vou passar seu atendimento para alguém da nossa equipe.";
     reply = reply ? `${reply}\n\n${contato}` : contato;
-    // Acesso ou uso da plataforma fora do horário da equipe: suporte emergencial.
-    const emergency = platformHandoff ? emergencySupportNote() : null;
-    if (emergency) reply = `${reply}\n\n${emergency}`;
   }
   if (!reply) return j({ skipped: "empty_reply" });
   if (partes.length > 1) reply = partes[0];
